@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 50" width="110" height="50">
+  <defs>
+    <style>
+      /* Base logo container */
+      .logo-bg {
+        fill: #000000;
+      }
+      
+      .logo-border-white {
+        fill: none;
+        stroke: #ffffff;
+        stroke-width: 3;
+      }
+      
+      .logo-border-black {
+        fill: none;
+        stroke: #000000;
+        stroke-width: 3;
+      }
+      
+      /* Shadow effect */
+      .logo-shadow {
+        fill: #00a4ef;
+      }
+      
+      /* Letter squares */
+      .square-c {
+        fill: #f25022;
+      }
+      
+      .square-ampersand {
+        fill: #7fba00;
+      }
+      
+      .square-d {
+        fill: #00a4ef;
+      }
+      
+      /* Text styling */
+      .logo-text {
+        fill: #ffffff;
+        font-family: Arial, Helvetica, sans-serif;
+        font-weight: 900;
+        font-size: 20px;
+        text-anchor: middle;
+      }
+      
+      .logo-text-small {
+        font-size: 16px;
+      }
+      
+      /* Dark mode support */
+      @media (prefers-color-scheme: dark) {
+        .logo-bg {
+          fill: #000000;
+        }
+        .logo-shadow {
+          fill: #00a4ef;
+        }
+      }
+    </style>
+  </defs>
+  
+  <!-- Shadow (blue offset) -->
+  <rect class="logo-shadow" x="9" y="9" width="98" height="38"/>
+  
+  <!-- Main black background -->
+  <rect class="logo-bg" x="3" y="3" width="98" height="38"/>
+  
+  <!-- White border -->
+  <rect class="logo-border-white" x="4.5" y="4.5" width="95" height="35"/>
+  
+  <!-- Black outline -->
+  <rect class="logo-border-black" x="7.5" y="7.5" width="89" height="29"/>
+  
+  <!-- Letter squares group (perfectly centered) -->
+  <g transform="translate(20, 9)">
+    <!-- C square -->
+    <rect class="square-c" x="0" y="0" width="28" height="28"/>
+    <text class="logo-text" x="14" y="19">C</text>
+    
+    <!-- & square -->
+    <rect class="square-ampersand" x="31" y="0" width="28" height="28"/>
+    <text class="logo-text logo-text-small" x="45" y="18">&amp;</text>
+    
+    <!-- D square -->
+    <rect class="square-d" x="62" y="0" width="28" height="28"/>
+    <text class="logo-text" x="76" y="19">D</text>
+  </g>
+</svg>
