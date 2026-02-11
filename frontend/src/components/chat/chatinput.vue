@@ -99,6 +99,7 @@
 <script setup>
 import { ref, inject } from 'vue'
 import { useChatStore } from '../../stores/chat'
+import { useAuthStore } from '../../stores/auth'
 import api from '../../services/api'
 
 const props = defineProps({ 
@@ -107,6 +108,7 @@ const props = defineProps({
 })
 
 const chatStore = useChatStore()
+const authStore = useAuthStore()
 const message = ref('')
 const inputRef = ref(null)
 const imageInput = ref(null)
@@ -180,9 +182,21 @@ const insertEmoji = (emoji) => {
 const send = async () => {
   if (!message.value.trim() && !pendingImage.value) return
 
+  // Check if in incognito mode
+  if (authStore.isIncognito) {
+    console.warn('[CHAT] Cannot send messages while in incognito mode')
+    message.value = ''
+    removePendingImage()
+    inputRef.value?.focus()
+    return
+  }
+
   // Check if offline
   if (isOffline.value) {
-    alert('Cannot send message: No internet connection. Please check your network and try again.')
+    console.warn('[CHAT] Cannot send message while offline')
+    message.value = ''
+    removePendingImage()
+    inputRef.value?.focus()
     return
   }
 

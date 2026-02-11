@@ -72,8 +72,12 @@ export default {
     const handleLogin = async () => {
       try {
         await authStore.login(form.value)
-        // Router will handle redirect to correct page based on isDesktop
-        router.push('/')
+        // Redirect after successful login
+        if (isDesktop.value) {
+          router.push('/chats')
+        } else {
+          router.push('/feed')
+        }
       } catch (err) {
         console.error('Login error:', err)
       }

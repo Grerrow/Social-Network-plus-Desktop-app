@@ -1,4 +1,4 @@
-import { app, BrowserWindow, session, ipcMain, shell, Tray, Menu, nativeImage, net } from 'electron'
+import { app, BrowserWindow, session, ipcMain, shell, net } from 'electron'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -6,8 +6,6 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
 let mainWindow
-let tray = null
-let hasUnreadMessages = false
 
 // IPC handler for opening external URLs
 //ipcPreload.invoke/ipcMain.handle ----> two way communication bridge
@@ -16,12 +14,6 @@ let hasUnreadMessages = false
 ipcMain.handle('open-external', async (event, url) => {
   console.log('[MAIN] Opening external URL:', url)
   return shell.openExternal(url)
-})
-
-// IPC handler for badge updates
-ipcMain.on('set-badge', (event, hasUnread) => {
-  hasUnreadMessages = hasUnread
-  updateTrayIcon()
 })
 
 function createWindow() {
@@ -66,103 +58,9 @@ function createWindow() {
     mainWindow.loadFile(path.join(__dirname, 'dist', 'index.html'))
   }
 
-  // Prevent closing, minimize to tray instead
-  mainWindow.on('close', (event) => {
-    if (!app.isQuitting) {
-      event.preventDefault()
-      mainWindow.hide()
-      return false
-    }
-  })
-
   mainWindow.on('closed', () => {
     mainWindow = null
   })
-}
-
-function createTray() {
-  const iconPath = path.join(__dirname, 'public', 'logo.png')
-  const icon = nativeImage.createFromPath(iconPath)
-  
-  // Resize icon for system tray (16x16 or 32x32)
-  const trayIcon = icon.resize({ width: 16, height: 16 })
-  
-  tray = new Tray(trayIcon)
-  tray.setToolTip('C&D')
-  
-  updateTrayContextMenu()
-  
-  // Double-click to show/hide window
-  tray.on('double-click', () => {
-    if (mainWindow.isVisible()) {
-      mainWindow.hide()
-    } else {
-      mainWindow.show()
-      mainWindow.focus()
-    }
-  })
-}
-
-function updateTrayIcon() {
-  if (!tray) return
-  
-  const iconPath = path.join(__dirname, 'public', 'logo.png')
-  const icon = nativeImage.createFromPath(iconPath)
-  const trayIcon = icon.resize({ width: 16, height: 16 })
-  
-  // On Windows, we can overlay a badge
-  if (process.platform === 'win32' && hasUnreadMessages) {
-    mainWindow?.setOverlayIcon(icon.resize({ width: 32, height: 32 }), 'Unread messages')
-  } else if (process.platform === 'win32') {
-    mainWindow?.setOverlayIcon(null, '')
-  }
-  
-  // Update tooltip to show badge indicator
-  const tooltip = hasUnreadMessages 
-    ? 'C&D - New messages' 
-    : 'C&D'
-  tray.setToolTip(tooltip)
-  
-  // Flash icon on Windows/Linux when unread
-  if (hasUnreadMessages && !mainWindow.isFocused()) {
-    mainWindow.flashFrame(true)
-  }
-  
-  updateTrayContextMenu()
-}
-
-function updateTrayContextMenu() {
-  const contextMenu = Menu.buildFromTemplate([
-    {
-      label: hasUnreadMessages ? 'New Messages' : "C&D",
-      enabled: false
-    },
-    { type: 'separator' },
-    {
-      label: 'Show App',
-      click: () => {
-        mainWindow.show()
-        mainWindow.focus()
-        mainWindow.flashFrame(false)
-      }
-    },
-    {
-      label: 'Hide App',
-      click: () => {
-        mainWindow.hide()
-      }
-    },
-    { type: 'separator' },
-    {
-      label: 'Quit',
-      click: () => {
-        app.isQuitting = true
-        app.quit()
-      }
-    }
-  ])
-  
-  tray.setContextMenu(contextMenu)
 }
 
 app.whenReady().then(() => {
@@ -178,18 +76,18 @@ app.whenReady().then(() => {
   ses.cookies.on('changed', (event, cookie, cause, removed) => {
     // Cookies will be automatically persisted by Electron
   })
+
+  setTimeout(checkInternetConnection, 5000)
+  setInterval(checkInternetConnection, 30000)
+  
   
   createWindow()
-  createTray()
 })
 
-app.on('window-all-closed', (e) => {
-  // Don't quit, keep running in tray
-  e.preventDefault()
-})
-
-app.on('before-quit', () => {
-  app.isQuitting = true
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') {
+    app.quit()
+  }
 })
 
 app.on('activate', () => {
@@ -198,24 +96,28 @@ app.on('activate', () => {
   }
 })
 
-// Check internet connectivity using Electron's net.isOnline()
+
+//ping google to check connectivity in local environment
+//the work around cause everything runs in localhost
+//so funcs like net.isOnline doesnt function properly
+// Check internet periodically after app is ready
+//ping google very 30 seconds
 function checkInternetConnection() {
-  const isOnline = net.isOnline()
-  
+  const ping = net.fetch('https://google.com', { method: 'HEAD', timeout: 5000 })
+  ping.then(() => {
+    sendInternetStatus(true)
+    console.log('[INTERNET] Connection is online')
+  }).catch(() => {
+    sendInternetStatus(false)
+    console.log('[INTERNET] Connection is offline')
+  })
+}
+
+
+
+
+function sendInternetStatus(isOnline) {
   if (mainWindow && mainWindow.webContents) {
     mainWindow.webContents.send('internet-status', isOnline)
   }
-  
-  console.log('[MAIN] Internet status:', isOnline ? 'online' : 'offline')
 }
-
-// Check internet periodically after app is ready
-app.whenReady().then(() => {
-  // Initial check after window loads
-  setTimeout(() => {
-    checkInternetConnection()
-  }, 2000)
-  
-  // Check every 10 seconds
-  setInterval(checkInternetConnection, 10000)
-})

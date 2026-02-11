@@ -1,4 +1,4 @@
-import { createRouter, createWebHashHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import PublicLayout from '../layouts/PublicLayout.vue'
 import MainLayout from '../layouts/MainLayout.vue'
@@ -108,7 +108,7 @@ const routes = isDesktop
     ]
 
 const router = createRouter({
-  history: createWebHashHistory(),
+  history: createWebHistory(),
   routes
 })
 
@@ -127,7 +127,11 @@ router.beforeEach(async (to) => {
   if (!to.meta.requiresAuth && authStore.isAuthenticated &&
       (to.path === '/login' || to.path === '/register')) {
     // Desktop: redirect to /chats, Web: redirect to /
-    return isDesktop ? '/chats' : '/feed'
+    if (isDesktop) {
+      return '/chats'
+    } else {
+      return '/feed'
+    }
   }
 })
 

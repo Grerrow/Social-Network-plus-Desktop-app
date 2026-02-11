@@ -1,5 +1,8 @@
 <template>
   <div class="desktop-chat-area">
+    <!-- Incognito mode notification -->
+    <IncognitoPopUp :show="showIncognitoWarning" />
+    
     <!-- Empty state -->
     <div v-if="!activeChat && !activeGroup" class="empty-state">
       <div class="empty-icon">💬</div>
@@ -192,9 +195,13 @@
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useChatStore } from '@/stores/chat'
+import { useAuthStore } from '@/stores/auth'
 import api from '@/services/api'
+import IncognitoPopUp from '../IncognitoPopUp.vue'
+
 
 const chatStore = useChatStore()
+const authStore = useAuthStore()
 const messageText = ref('')
 const messagesContainer = ref(null)
 const messageInput = ref(null)
@@ -203,6 +210,7 @@ const showEmojiPicker = ref(false)
 const imageInput = ref(null)
 const pendingImage = ref(null)
 const isUploading = ref(false)
+const showIncognitoWarning = ref(false)
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080'
 
@@ -308,6 +316,15 @@ function showDateSeparator(index) {
 
 async function sendMessage() {
   if (!messageText.value.trim() && !pendingImage.value) return
+  
+  // Check if user is in incognito mode
+  if (authStore.isIncognito) {
+    showIncognitoWarning.value = true
+    setTimeout(() => {
+      showIncognitoWarning.value = false
+    }, 3000)
+    return
+  }
   
   try {
     let imageUrl = null

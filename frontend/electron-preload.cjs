@@ -16,11 +16,14 @@ contextBridge.exposeInMainWorld('electron', {
   openExternal: (url) => {
     return ipcRenderer.invoke('open-external', url)
   },
-  setBadge: (hasUnread) => {
-    ipcRenderer.send('set-badge', hasUnread)
-  },
+  // onConnectionStatus: (callback) => {
+  //   ipcRenderer.on('connection-status', (event, status) => callback(status))
+  // }
   onInternetStatus: (callback) => {
-    ipcRenderer.on('internet-status', (event, isOnline) => callback(isOnline))
+    ipcRenderer.on('internet-status', (event, isOnline) => {
+      callback(isOnline)
+      console.log('[PRELOAD] Received internet status from main:', isOnline ? 'online' : 'offline')
+    })
   }
 })
 

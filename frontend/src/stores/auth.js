@@ -9,6 +9,7 @@ export const useAuthStore = defineStore('auth', () => {
   const checked = ref(false) // new: backend check done
 
   const isAuthenticated = computed(() => !!user.value)
+  const isIncognito = computed(() => user.value?.incognito ?? false)
 
   const setUser = (userData) => (user.value = userData)
   const setLoading = (loading) => (isLoading.value = loading)
@@ -91,12 +92,17 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  const toggleIncognito = () => {
+    user.value = { ...user.value, incognito: !user.value.incognito }
+  }
+
   return {
     user,
     isLoading,
     error,
     checked,
     isAuthenticated,
+    isIncognito,
     setUser,
     setLoading,
     setError,
@@ -104,6 +110,7 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     register,
     logout,
-    checkAuth
+    checkAuth,
+    toggleIncognito
   }
 })

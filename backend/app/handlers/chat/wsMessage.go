@@ -25,6 +25,23 @@ func SendMessage(w http.ResponseWriter, r *http.Request) {
 
 	userID := strconv.Itoa(senderID)
 
+	// Check if user is in incognito mode
+	if websocket.IsUserIncognito(userID) {
+		log.Printf("[CHAT] User %s attempted to send message while in incognito mode", userID)
+
+		// Send error message back to user via WebSocket
+		errorMsg := websocket.WebSocketMessage{
+			Type: "message_blocked",
+			Data: map[string]interface{}{
+				"reason": "Cannot send messages while in incognito mode",
+			},
+		}
+		websocket.SendToUser(userID, errorMsg)
+
+		http.Error(w, "Cannot send messages in incognito mode", http.StatusForbidden)
+		return
+	}
+
 	var req models.SendMessageRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
@@ -80,6 +97,25 @@ func SendGroupMessage(w http.ResponseWriter, r *http.Request) {
 	senderID, ok := r.Context().Value("ctxUserID").(int)
 	if !ok {
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	userID := strconv.Itoa(senderID)
+
+	// Check if user is in incognito mode
+	if websocket.IsUserIncognito(userID) {
+		log.Printf("[CHAT] User %s attempted to send group message while in incognito mode", userID)
+
+		// Send error message back to user via WebSocket
+		errorMsg := websocket.WebSocketMessage{
+			Type: "message_blocked",
+			Data: map[string]interface{}{
+				"reason": "Cannot send messages while in incognito mode",
+			},
+		}
+		websocket.SendToUser(userID, errorMsg)
+
+		http.Error(w, "Cannot send messages in incognito mode", http.StatusForbidden)
 		return
 	}
 

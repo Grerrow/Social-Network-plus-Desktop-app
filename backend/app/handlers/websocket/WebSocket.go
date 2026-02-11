@@ -16,10 +16,11 @@ type WebSocketMessage struct {
 }
 
 type WebSocketClient struct {
-	UserID string
-	Conn   *websocket.Conn
-	send   chan WebSocketMessage
-	mu     sync.Mutex
+	UserID    string
+	Conn      *websocket.Conn
+	Incognito bool
+	send      chan WebSocketMessage
+	mu        sync.Mutex
 }
 
 type WebSocketHub struct {
@@ -56,8 +57,12 @@ func (h *WebSocketHub) run() {
 
 			log.Printf("[WS] User %s connected (connections: %d)", client.UserID, count)
 
-			// Only broadcast presence (online/offline) - NOT private messages
-			h.broadcastPresence(client.UserID, true)
+			// Only broadcast presence if not in incognito mode
+			if !client.Incognito {
+				h.broadcastPresence(client.UserID, true)
+			} else {
+				log.Printf("[WS] User %s connected in incognito mode - not broadcasting presence", client.UserID)
+			}
 
 		case client := <-h.unregister:
 			h.mu.Lock()
@@ -70,8 +75,10 @@ func (h *WebSocketHub) run() {
 				if len(sockets) == 0 {
 					delete(h.userIndex, client.UserID)
 					h.mu.Unlock()
-					// Broadcast that user went offline
-					h.broadcastPresence(client.UserID, false)
+					// Only broadcast offline if user was not in incognito mode
+					if !client.Incognito {
+						h.broadcastPresence(client.UserID, false)
+					}
 					log.Printf("[WS] User %s disconnected", client.UserID)
 				} else {
 					h.mu.Unlock()
@@ -223,6 +230,28 @@ func (c *WebSocketClient) readPump() {
 		if msg.Type == "ping" {
 			c.send <- WebSocketMessage{Type: "pong"}
 		}
+
+		// Handle incognito toggle
+		if msg.Type == "incognito_toggle" {
+			if data, ok := msg.Data.(map[string]interface{}); ok {
+				if incognito, ok := data["incognito"].(bool); ok {
+					c.mu.Lock()
+					wasIncognito := c.Incognito
+					c.Incognito = incognito
+					c.mu.Unlock()
+					log.Printf("[WS] User %s incognito: %v", c.UserID, incognito)
+
+					// Broadcast presence change
+					if wasIncognito && !incognito {
+						// Going from incognito to visible - broadcast online
+						Hub.broadcastPresence(c.UserID, true)
+					} else if !wasIncognito && incognito {
+						// Going from visible to incognito - broadcast offline
+						Hub.broadcastPresence(c.UserID, false)
+					}
+				}
+			}
+		}
 	}
 }
 
@@ -271,4 +300,26 @@ func IsUserOnline(userID string) bool {
 
 	clients, ok := Hub.userIndex[userID]
 	return ok && len(clients) > 0
+}
+
+// check if user is in incognito mode
+func IsUserIncognito(userID string) bool {
+	Hub.mu.RLock()
+	clients, ok := Hub.userIndex[userID]
+	Hub.mu.RUnlock()
+
+	if !ok || len(clients) == 0 {
+		return false
+	}
+
+	// Check if any client connection has incognito enabled
+	for client := range clients {
+		client.mu.Lock()
+		incognito := client.Incognito
+		client.mu.Unlock()
+		if incognito {
+			return true
+		}
+	}
+	return false
 }

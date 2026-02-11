@@ -24,6 +24,7 @@ watch(() => authStore.user, (newUser, oldUser) => {
     connect()
   }
 }, { immediate: false })
+
 const WS_URL = import.meta.env.VITE_WS_URL || 'ws://localhost:8080/ws'
 
 
@@ -45,6 +46,18 @@ const connect = () => {
 
   socket.value.onopen = () => {
     console.log('[WS] Connected')
+    
+    // Store WebSocket instance
+    chatStore.setWebSocket(socket.value)
+    
+    // Send current incognito state immediately after connecting
+    if (authStore.user?.incognito) {
+      socket.value.send(JSON.stringify({ 
+        type: 'incognito_toggle', 
+        data: { incognito: true } 
+      }))
+    }
+    
     chatStore.initCurrentUser()
     chatStore.loadOpenChats()
     startPing()
@@ -58,6 +71,9 @@ const connect = () => {
       switch (message.type) {
         case 'pong':
           break
+        case 'message_blocked':
+          console.warn('[WS] Message blocked:', message.data.reason)
+          break
         case 'notification':
           if (window.location.pathname === '/notifications') {
             store.fetchNotifications()
@@ -67,16 +83,13 @@ const connect = () => {
           break
         case 'private_message':
           chatStore.addMessage(message.data)
-          updateBadge()
           break
           case 'group_message':
           chatStore.addGroupMessage(message.data)
-          updateBadge()
           break
         case 'new_message_notification':
           // update the chat in chat sidebar notification indicator
           chatStore.notifyChat(message.data)
-          updateBadge()
           break
         case 'presence:init':
           chatStore.setOnlineUsers(message.data)
@@ -150,20 +163,6 @@ const stopPing = () => {
   }
 }
 
-const updateBadge = () => {
-  // Only run in desktop app
-  if (!window.electron?.setBadge) return
-  
-  try {
-    // Check if there are any unread messages in private or group chats
-    const hasUnread = (chatStore.conversations && chatStore.conversations.some(conv => conv.unreadCount > 0)) ||
-                      (chatStore.groups && chatStore.groups.some(conv => conv.unreadCount > 0))
-    
-    window.electron.setBadge(hasUnread)
-  } catch (e) {
-    console.error('[Badge] Error updating badge:', e)
-  }
-}
 
 onMounted(() => {
   if (authStore.user) {
@@ -173,5 +172,15 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   disconnect()
+})
+
+// when user toggles incognito mode, we want to send a message
+// to the server for the readPump to update the OnlineStatus of the user
+//in WebSocketClient structure to false, so that the user will appear offline to other users
+// watch for changes in incognito mode and send a message to the server
+watch(() => authStore.isIncognito, (newVal) => {
+  if (socket.value && socket.value.readyState === WebSocket.OPEN) {
+    socket.value.send(JSON.stringify({ type: 'incognito_toggle', data: { incognito: newVal } }))
+  }
 })
 </script>
