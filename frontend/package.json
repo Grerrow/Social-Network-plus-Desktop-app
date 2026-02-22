@@ -1,6 +1,8 @@
 {
-  "name": "social-network",
+  "name": "social-network-desktop-app",
   "version": "0.0.0",
+  "description": "A full-stack social networking platform with real-time messaging, user profiles, posts, groups, and notifications",
+  "author": "Dimitris L. & Christos M.",
   "private": true,
   "type": "module",
   "main": "electron-main.js",
@@ -15,9 +17,14 @@
     "format": "prettier --write --experimental-cli src/",
     "electron:dev": "cross-env NODE_ENV=development electron .",
     "electron:build": "vite build && electron-builder",
+    "electron:build:win": "vite build && electron-builder --win",
+    "electron:build:mac": "vite build && electron-builder --mac",
+    "electron:build:linux": "vite build && electron-builder --linux",
+    "electron:build:all": "vite build && electron-builder --win --mac --linux",
     "electron:start": "concurrently \"npm run dev\" \"wait-on http://localhost:5173 && npm run electron:dev\""
   },
   "dependencies": {
+    "express": "^4.18.3",
     "pinia": "^3.0.4",
     "vue": "^3.5.25",
     "vue-router": "^4.6.3"
@@ -38,26 +45,31 @@
     "vite-plugin-vue-devtools": "^7.0.0",
     "wait-on": "^7.2.0"
   },
-  "build": {
-    "appId": "com.socialnetwork.app",
-    "productName": "Social Network",
-    "directories": {
-      "output": "electron-dist"
-    },
-    "files": [
-      "dist/**/*",
-      "public/**/*",
-      "electron-main.js",
-      "electron-preload.cjs"
-    ],
-    "win": {
-      "target": "nsis"
-    },
-    "linux": {
-      "target": "AppImage"
-    },
-    "mac": {
-      "target": "dmg"
-    }
+ "build": {
+  "appId": "com.cd.messenger",
+  "productName": "C&D Messenger",
+  "directories": {
+    "output": "electron-dist"
+  },
+  "files": [
+    "dist/**/*",
+    "public/**/*",
+    "build/**/*",
+    "electron-main.js",
+    "electron-preload.cjs"
+  ],
+  "win": {
+    "target": "nsis",
+    "icon": "build/icons/win/icon.ico"
+  },
+  "linux": {
+    "target": "AppImage",
+    "icon": "build/icons/png/512x512.png"
+  },
+  "mac": {
+    "target": "dmg",
+    "icon": "build/icons/mac/icon.icns"
   }
 }
+}
+

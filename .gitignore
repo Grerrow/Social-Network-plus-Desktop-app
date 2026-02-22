@@ -26,6 +26,15 @@ frontend/node_modules/
 # ❌ Built frontend files (generated from source)
 frontend/dist/
 
+# ❌ Electron build output (generated installers/executables)
+frontend/electron-dist/
+*.exe
+*.dmg
+*.AppImage
+*.deb
+*.rpm
+*.snap
+
 # ❌ Local environment files (may contain secrets)
 frontend/.env.local
 frontend/.env.*.local

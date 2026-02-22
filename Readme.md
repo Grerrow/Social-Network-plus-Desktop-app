@@ -76,6 +76,8 @@ docker compose down
 
 ### Desktop Application (Electron)
 
+**⚠️ Important:** The backend must be running before starting the desktop app!
+
 1. **Install dependencies**
 
 ```bash
@@ -83,25 +85,43 @@ cd frontend
 npm install
 ```
 
-2. **Run the desktop app**
+2. **Run the desktop app in development mode**
 
 ```bash
-# Start backend only (no frontend container needed)
+# First, start the backend (in one terminal)
 docker compose up backend
 
-# In a separate terminal, start Electron
+# Then, start Electron (in a separate terminal)
 cd frontend
 npm run electron:start
 ```
 
 3. **Build desktop installer**
 
+Build for your current platform:
 ```bash
 cd frontend
 npm run electron:build
 ```
 
-The installer will be created in `frontend/electron-dist/`
+Or build for specific platforms:
+```bash
+# Windows (.exe installer)
+npm run electron:build:win
+
+# macOS (.dmg)
+npm run electron:build:mac
+
+# Linux (AppImage)
+npm run electron:build:linux
+
+# All platforms
+npm run electron:build:all
+```
+
+The installers will be created in `frontend/electron-dist/`
+
+**Note:** Users must run `docker compose up backend` before launching the installed app.
 
 ## Development
 
@@ -200,6 +220,37 @@ The application uses Docker environment variables configured in `docker-compose.
 **Frontend:**
 - `VITE_API_URL`: `http://localhost:8080`
 - `VITE_WS_URL`: `ws://localhost:8080/ws`
+- `VITE_WEB_URL`: `http://localhost:80`
+
+## Troubleshooting
+
+### Desktop App Issues
+
+**"Cannot connect to server" error:**
+- Make sure Docker is running: `docker compose up backend`
+- Check that backend is accessible: `http://localhost:8080` in browser
+- Verify no other service is using port 8080
+
+**App icons not showing:**
+- Icons are in `frontend/build/icons/`
+- Generated automatically from `frontend/public/logo.png`
+- Regenerate if needed: `npx electron-icon-builder --input=./public/logo.png --output=./build`
+
+**Build fails on Windows/Mac/Linux:**
+- Building Mac apps requires macOS
+- Cross-platform builds may need additional tools (wine for Windows, etc.)
+- Use platform-specific build scripts: `npm run electron:build:win/mac/linux`
+
+### General Issues
+
+**WebSocket connection failing:**
+- Ensure backend is running on port 8080
+- Check browser console for specific error codes
+- Look for firewall blocking WebSocket connections
+
+**Port already in use:**
+- Change ports in `docker-compose.yml` if 80 or 8080 are occupied
+- Update `.env` files accordingly
 
 ## Contributing
 

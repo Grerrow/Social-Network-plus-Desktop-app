@@ -194,7 +194,7 @@ func enableCORS(next http.Handler) http.Handler {
 			"http://localhost":      true, // Docker web app
 			"http://localhost:80":   true, // Docker web app (explicit port)
 			"http://localhost:5173": true, // Vite dev server (Electron dev + Web dev)
-			"app://messenger":       true, // Electron production (custom origin)
+			"http://localhost:5174": true, // Electron production (local Express server)
 		}
 
 		// If origin is in whitelist, allow it

@@ -13,11 +13,23 @@ const pinia = createPinia()
 app.use(pinia)
 app.use(router)
 
-// Initialize auth check before mounting
+// Initialize auth check after mounting (non-blocking)
 const authStore = useAuthStore()
-authStore.checkAuth().finally(() => {
-  app.mount('#app')
-})
+app.mount('#app')
+
+// Initialize Electron session listeners if in Electron environment
+if (window.electronAPI) {
+  authStore.initializeElectronListeners()
+}
+
+// Check auth in the background - don't block app startup
+// In Electron, this will be triggered by session-restored event instead
+if (!window.electronAPI) {
+  authStore.checkAuth().catch(error => {
+    console.warn('[AUTH] Initial auth check failed:', error)
+    // App still works, user can navigate to login
+  })
+}
 
 /* notes:
 

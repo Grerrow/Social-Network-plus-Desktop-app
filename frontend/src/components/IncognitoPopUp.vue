@@ -1,6 +1,6 @@
 <template>
   <div v-if="show" class="incognito-popup">
-    <p>Cannot send messages while in incognito mode</p>
+    <p>Cannot send messages while in incognito mode or offline</p>
   </div>
 </template>
 

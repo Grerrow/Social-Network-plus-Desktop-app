@@ -2,8 +2,8 @@ import { computed } from 'vue'
 
 export function useApi() {
   // Get base URLs from environment variables
-  const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080'
-  const wsUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8080/ws'
+  const apiBaseUrl = import.meta.env.VITE_API_URL
+  const wsUrl = import.meta.env.VITE_WS_URL
   
   // Helper to build full image URL
   const getImageUrl = (path) => {

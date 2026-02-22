@@ -1,31 +1,42 @@
 import router from '../router'
 import { useAuthStore } from '../stores/auth'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080'
+const API_BASE_URL = import.meta.env.VITE_API_URL
 
 // centralized fetch helper
 async function fetchWithAuth(url, options = {}) {
   const authStore = useAuthStore()
-  const res = await fetch(`${API_BASE_URL}${url}`, {
-    ...options,
-    credentials: 'include'
-  })
+  
+  try {
+    const res = await fetch(`${API_BASE_URL}${url}`, {
+      ...options,
+      credentials: 'include'
+    })
 
-  if (res.status === 401) {
-    router.push('/login')
-    throw new Error('Unauthorized')
-  }
+    if (res.status === 401) {
+      router.push('/login')
+      throw new Error('Unauthorized')
+    }
 
-  if (!res.ok) {
-    const text = await res.text()
-    throw new Error(text || 'API error')
-  }
+    if (!res.ok) {
+      const text = await res.text()
+      throw new Error(text || 'API error')
+    }
 
-  const contentType = res.headers.get('content-type')
-  if (contentType && contentType.includes('application/json')) {
-    return res.json()
+    const contentType = res.headers.get('content-type')
+    if (contentType && contentType.includes('application/json')) {
+      return res.json()
+    }
+    return res.text()
+  } catch (error) {
+    // Network error - backend probably not running
+    if (error.message === 'Failed to fetch' || error.name === 'TypeError') {
+      console.error('❌ Cannot connect to backend server')
+      console.error('⚠️ Make sure Docker is running: docker compose up backend')
+      throw new Error('Cannot connect to server. Is the backend running?')
+    }
+    throw error
   }
-  return res.text()
 }
 
 const api = {

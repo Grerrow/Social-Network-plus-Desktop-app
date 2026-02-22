@@ -25,7 +25,7 @@ watch(() => authStore.user, (newUser, oldUser) => {
   }
 }, { immediate: false })
 
-const WS_URL = import.meta.env.VITE_WS_URL || 'ws://localhost:8080/ws'
+const WS_URL = import.meta.env.VITE_WS_URL
 
 
 
@@ -83,9 +83,11 @@ const connect = () => {
           break
         case 'private_message':
           chatStore.addMessage(message.data)
+          window.electronAPI?.sendNewMessageNotification()
           break
           case 'group_message':
           chatStore.addGroupMessage(message.data)
+          window.electronAPI?.sendNewMessageNotification()
           break
         case 'new_message_notification':
           // update the chat in chat sidebar notification indicator
@@ -121,6 +123,12 @@ const connect = () => {
     chatStore.clearOnlineUsers()
     chatStore.setWebSocket(null)
     
+    // User-friendly error messages for connection issues
+    if (event.code === 1006 || event.code === 1005) {
+      console.error('[WS] ⚠️ Cannot connect to backend. Make sure Docker is running:')
+      console.error('[WS] → Run: docker compose up backend')
+    }
+    
     // Only reconnect if user is still logged in
     if (authStore.user) {
       reconnectTimeout = setTimeout(() => {
@@ -131,7 +139,8 @@ const connect = () => {
   }
 
   socket.value.onerror = (err) => {
-    console.error('[WS] Error:', err)
+    console.error('[WS] ❌ WebSocket connection error')
+    console.error('[WS] ⚠️ Is the backend running? Start it with: docker compose up backend')
   }
 }
 

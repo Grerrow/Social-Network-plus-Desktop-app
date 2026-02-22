@@ -7,9 +7,11 @@ export const useAuthStore = defineStore('auth', () => {
   const isLoading = ref(false)
   const error = ref(null)
   const checked = ref(false) // new: backend check done
+  const isOfflineState = ref(false) // reactive offline state
 
   const isAuthenticated = computed(() => !!user.value)
   const isIncognito = computed(() => user.value?.incognito ?? false)
+  const isOffline = computed(() => isOfflineState.value)
 
   const setUser = (userData) => (user.value = userData)
   const setLoading = (loading) => (isLoading.value = loading)
@@ -96,6 +98,34 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = { ...user.value, incognito: !user.value.incognito }
   }
 
+
+
+  
+
+  // Initialize electron session listeners
+  const initializeElectronListeners = () => {
+    if (window.electronAPI) {
+      // Listen for session restoration events from Electron
+      window.electronAPI.on('session-restored', (hasSession) => {
+        console.log('[AUTH] Session restoration event:', hasSession)
+        if (hasSession) {
+          // If session exists, check auth with backend
+          checkAuth()
+        } else {
+          // No session found, mark as checked but not authenticated
+          user.value = null
+          checked.value = true
+        }
+      })
+
+      // Listen for internet status changes
+      window.electronAPI.onInternetStatus((isOnline) => {
+        isOfflineState.value = !isOnline
+        console.log('[AUTH] Internet status updated:', isOnline ? 'online' : 'offline')
+      })
+    }
+  }
+
   return {
     user,
     isLoading,
@@ -103,6 +133,7 @@ export const useAuthStore = defineStore('auth', () => {
     checked,
     isAuthenticated,
     isIncognito,
+    isOffline,
     setUser,
     setLoading,
     setError,
@@ -111,6 +142,7 @@ export const useAuthStore = defineStore('auth', () => {
     register,
     logout,
     checkAuth,
-    toggleIncognito
+    toggleIncognito,
+    initializeElectronListeners
   }
 })

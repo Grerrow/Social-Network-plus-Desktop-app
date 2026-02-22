@@ -4,7 +4,7 @@ import api from '../services/api'
 import { useAuthStore } from './auth'
 
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080'
+const API_BASE_URL = import.meta.env.VITE_API_URL
 
 const OPEN_CHATS_KEY = 'social_network_open_chats'
 const OPEN_GROUP_CHATS_KEY = 'social_network_open_group_chats'

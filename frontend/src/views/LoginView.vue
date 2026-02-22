@@ -86,7 +86,8 @@ export default {
     const openRegisterInBrowser = () => {
       // Open registration in system's default browser
       if (window.electron && typeof window.electron.openExternal === 'function') {
-        window.electron.openExternal('http://localhost/register')
+        const webUrl = import.meta.env.VITE_WEB_URL
+        window.electron.openExternal(`${webUrl}/register`)
       } else {
         console.error('An error occurred while trying to open the registration page. Please restart the Electron app.')
       }

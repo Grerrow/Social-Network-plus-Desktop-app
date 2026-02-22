@@ -2,12 +2,38 @@
   <div class="desktop-chat-area">
     <!-- Incognito mode notification -->
     <IncognitoPopUp :show="showIncognitoWarning" />
+    <!-- Offline notification -->
     
     <!-- Empty state -->
     <div v-if="!activeChat && !activeGroup" class="empty-state">
-      <div class="empty-icon">💬</div>
-      <h2>Select a conversation</h2>
-      <p>Choose a contact or group from the sidebar to start messaging</p>
+      <div class="empty-content">
+        <div class="empty-illustration">
+          <!-- Custom SVG illustration -->
+          <svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="60" fill="#f6f0f9" opacity="0.6"/>
+            <circle cx="60" cy="60" r="40" fill="#92bfb1" opacity="0.8"/>
+            <path d="M45 50c0-8.284 6.716-15 15-15s15 6.716 15 15v10c0 2.761-2.239 5-5 5H50c-2.761 0-5-2.239-5-5V50z" fill="white"/>
+            <circle cx="52" cy="55" r="3" fill="#92bfb1"/>
+            <circle cx="68" cy="55" r="3" fill="#92bfb1"/>
+            <path d="M55 62c2 2 5 2 10 0" stroke="#92bfb1" stroke-width="2" stroke-linecap="round"/>
+            <!-- Message bubbles -->
+            <rect x="30" y="80" width="25" height="15" rx="7" fill="#f6bd60" opacity="0.7"/>
+            <rect x="65" y="85" width="20" height="12" rx="6" fill="#92bfb1" opacity="0.5"/>
+            <rect x="40" y="98" width="30" height="10" rx="5" fill="#f6bd60" opacity="0.4"/>
+          </svg>
+        </div>
+        
+        <div class="empty-text">
+          <h2>Welcome to C&D Messenger</h2>
+          <p>Ready to connect? Select a conversation from the sidebar.</p>
+        </div>
+        
+        <div class="empty-decoration">
+          <div class="floating-dot dot-1"></div>
+          <div class="floating-dot dot-2"></div>
+          <div class="floating-dot dot-3"></div>
+        </div>
+      </div>
     </div>
 
     <!-- Active chat -->
@@ -94,7 +120,6 @@
               <!-- Message time -->
               <div class="message-time">
                 {{ formatMessageTime(message.created_at) }}
-                <span v-if="isOwnMessage(message)" class="message-status">✓</span>
               </div>
             </div>
           </div>
@@ -212,7 +237,7 @@ const pendingImage = ref(null)
 const isUploading = ref(false)
 const showIncognitoWarning = ref(false)
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080'
+const API_BASE_URL = import.meta.env.VITE_API_URL
 
 // Extended emoji collection
 const emojis = [
@@ -317,8 +342,8 @@ function showDateSeparator(index) {
 async function sendMessage() {
   if (!messageText.value.trim() && !pendingImage.value) return
   
-  // Check if user is in incognito mode
-  if (authStore.isIncognito) {
+  // Check if user is in incognito mode or offline
+  if (authStore.isIncognito || authStore.isOffline) {
     showIncognitoWarning.value = true
     setTimeout(() => {
       showIncognitoWarning.value = false
@@ -459,26 +484,127 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
-  padding: 40px;
+  padding: 60px 40px;
+  background: linear-gradient(135deg, #f8f8f8 0%, #f2f2f2 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.empty-content {
+  max-width: 500px;
   text-align: center;
+  position: relative;
+  z-index: 2;
 }
 
-.empty-icon {
-  font-size: 80px;
-  opacity: 0.3;
+.empty-illustration {
+  margin-bottom: 32px;
+  animation: float 6s ease-in-out infinite;
 }
 
-.empty-state h2 {
-  font-size: 24px;
+.empty-text {
+  margin-bottom: 40px;
+}
+
+.empty-text h2 {
+  font-size: 28px;
+  font-weight: 700;
   color: var(--ink-black);
-  margin: 0;
+  margin: 0 0 12px 0;
+  background: linear-gradient(135deg, var(--ink-black) 0%, #2a3546 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;  
+  line-height: 1.2;
 }
 
-.empty-state p {
-  font-size: 14px;
-  color: rgba(13, 19, 33, 0.5);
+.empty-text p {
+  font-size: 16px;
+  color: rgba(13, 19, 33, 0.6);
+  line-height: 1.5;
   margin: 0;
+  font-weight: 400;
+}
+
+
+
+.empty-decoration {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.floating-dot {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--honey-bronze);
+  opacity: 0.1;
+}
+
+.dot-1 {
+  width: 80px;
+  height: 80px;
+  top: 20%;
+  left: 15%;
+  animation: float-slow 8s ease-in-out infinite;
+}
+
+.dot-2 {
+  width: 60px;
+  height: 60px;
+  top: 60%;
+  right: 20%;
+  animation: float-slow 10s ease-in-out infinite reverse;
+}
+
+.dot-3 {
+  width: 40px;
+  height: 40px;
+  bottom: 25%;
+  left: 25%;
+  background: var(--muted-teal);
+  animation: float-slow 12s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { 
+    transform: translateY(0px) scale(1); 
+  }
+  50% { 
+    transform: translateY(-10px) scale(1.05); 
+  }
+}
+
+@keyframes float-slow {
+  0%, 100% { 
+    transform: translateY(0px) translateX(0px);
+    opacity: 0.1;
+  }
+  50% { 
+    transform: translateY(-20px) translateX(10px);
+    opacity: 0.2;
+  }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .empty-state {
+    padding: 40px 20px;
+  }
+  
+  .empty-text h2 {
+    font-size: 24px;
+  }
+  
+  .empty-text p {
+    font-size: 15px;
+  }
+  
+
 }
 
 /* Chat container */
